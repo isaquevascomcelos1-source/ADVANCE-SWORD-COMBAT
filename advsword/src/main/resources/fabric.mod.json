@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "advsword",
+  "version": "0.1.0",
+  "name": "Advanced Sword Combat",
+  "description": "Etapa 1: espada cravada na parede.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.advsword.AdvSword"],
+    "client": ["dev.advsword.client.AdvSwordClient"]
+  },
+  "mixins": [{ "config": "advsword.client.mixins.json", "environment": "client" }],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
