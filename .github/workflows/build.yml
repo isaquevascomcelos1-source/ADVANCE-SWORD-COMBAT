@@ -21,7 +21,6 @@ jobs:
         run: |
           JAR=$(find ~/.gradle .gradle -name '*.jar' -size +15M | while read j; do unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.class' && echo "$j" && break; done)
           echo "JAR=$JAR"
-          for c in client.renderer.FirstPersonHandsAndItemsRenderer client.renderer.entity.layers.ItemInHandLayer client.renderer.entity.player.AvatarRenderer client.renderer.entity.state.ArmedEntityRenderState com.mojang.blaze3d.vertex.PoseStack; do
-            case $c in com.*) n=$c;; *) n=net.minecraft.$c;; esac
-            echo "=== $n"; javap -p -s -cp "$(find ~/.gradle .gradle -name '*.jar' | tr '\n' ':')$JAR" $n | grep -A1 -E 'submit|setupRotations|extractRenderState|mulPose|rotate'
-          done
+          J=.; CP=$JAR
+          javap -p -cp $CP net.minecraft.world.entity.LivingEntity | grep -i attackStrength || true
+          javap -p -c -cp $CP net.minecraft.client.renderer.entity.layers.ItemInHandLayer | grep -E 'submitArmWithItem\(|invoke' || true
