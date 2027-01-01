@@ -12,6 +12,7 @@ import java.nio.file.Path;
 public final class Config {
     public boolean wallSwordEnabled = true;
     public int ticksPerDurability = 10;
+    public boolean comboEnabled = true;
     public double wallJumpAway = 0.55;
     public double wallJumpUp = 0.55;
 

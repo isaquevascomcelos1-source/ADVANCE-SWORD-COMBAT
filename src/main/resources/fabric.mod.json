@@ -9,7 +9,7 @@
     "main": ["dev.advsword.AdvSword"],
     "client": ["dev.advsword.client.AdvSwordClient"]
   },
-  "mixins": [{ "config": "advsword.client.mixins.json", "environment": "client" }],
+  "mixins": ["advsword.mixins.json", { "config": "advsword.client.mixins.json", "environment": "client" }],
   "depends": {
     "fabricloader": ">=0.19.5",
     "minecraft": "~26.3",

@@ -2,6 +2,9 @@ package dev.advsword.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.advsword.AdvSword;
+import dev.advsword.Combat;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.minecraft.world.phys.HitResult;
 import dev.advsword.Config;
 import dev.advsword.Payloads;
 import dev.advsword.Walls;
@@ -34,6 +37,18 @@ public class AdvSwordClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Payloads.State.TYPE, (payload, context) ->
                 Animations.set(payload.entityId(), payload.attached(), payload.wallYaw()));
 
+        ClientPlayNetworking.registerGlobalReceiver(Payloads.Combo.TYPE, (payload, context) ->
+                Animations.swing(payload.entityId(), payload.index()));
+
+        // Nao cancela nada: minerar e interagir continuam normais.
+        ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> {
+            boolean mining = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
+            if (clicks > 0 && !mining && Combat.isSword(player) && !Animations.PLAYERS.containsKey(player.getId())) {
+                ClientPlayNetworking.send(new Payloads.Swing());
+            }
+            return false;
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
@@ -51,6 +66,7 @@ public class AdvSwordClient implements ClientModInitializer {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) {
             Animations.PLAYERS.clear();
+            Animations.SWINGS.clear();
             sentHeld = sliding = needsRelease = false;
             return;
         }

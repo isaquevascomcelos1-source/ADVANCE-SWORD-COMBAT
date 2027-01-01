@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.advsword.Combat;
+
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -14,9 +16,18 @@ import java.util.Map;
 
 /** Estado de animacao por jogador e interpolacao dos quadros-chave. */
 public final class Animations {
-    private static final float ATTACH_TICKS = 8, DETACH_TICKS = 7;
+    private static final float ATTACH_TICKS = 11, DETACH_TICKS = 8;
 
     private record Key(float t, float[] pose) {}
+
+    public static final class Swing {
+        public final int index;
+        public int age;
+        Swing(int index) { this.index = index; }
+    }
+
+    public static final Map<Integer, Swing> SWINGS = new HashMap<>();
+    private static final List<List<Key>> COMBOS = new ArrayList<>();
 
     public static final class Anim {
         public boolean attached;
@@ -28,9 +39,18 @@ public final class Animations {
     public static final Map<Integer, Anim> PLAYERS = new HashMap<>();
     private static final List<Key> ATTACH = new ArrayList<>(), DETACH = new ArrayList<>();
 
+    private static JsonObject json(String name) {
+        var stream = Animations.class.getResourceAsStream("/assets/advsword/animations/" + name);
+        return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
     static void load() {
-        var stream = Animations.class.getResourceAsStream("/assets/advsword/animations/wall_sword.json");
-        JsonObject root = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        for (JsonElement combo : json("combos.json").getAsJsonArray("combos")) {
+            List<Key> keys = new ArrayList<>();
+            read(combo.getAsJsonArray(), keys);
+            COMBOS.add(keys);
+        }
+        JsonObject root = json("wall_sword.json");
         read(root.getAsJsonArray("attach"), ATTACH);
         read(root.getAsJsonArray("detach"), DETACH);
     }
@@ -61,6 +81,8 @@ public final class Animations {
     }
 
     static void tick() {
+        SWINGS.values().forEach(s -> s.age++);
+        SWINGS.values().removeIf(s -> s.age >= Combat.SWING_TICKS);
         PLAYERS.values().forEach(a -> a.age++);
         PLAYERS.values().removeIf(a -> !a.attached && a.age > DETACH_TICKS);
     }
@@ -72,16 +94,37 @@ public final class Animations {
     }
 
     public static float[] pose(Anim a, float partial) {
-        List<Key> keys = a.attached ? ATTACH : DETACH;
-        float t = Math.min(1F, (a.age + partial) / (a.attached ? ATTACH_TICKS : DETACH_TICKS));
-        Key from = keys.get(0), to = keys.get(keys.size() - 1);
-        for (int i = 1; i < keys.size(); i++) {
-            if (t <= keys.get(i).t()) { from = keys.get(i - 1); to = keys.get(i); break; }
-            from = keys.get(i);
-        }
-        float k = to.t() > from.t() ? smooth((t - from.t()) / (to.t() - from.t())) : 1F;
+        float t = (a.age + partial) / (a.attached ? ATTACH_TICKS : DETACH_TICKS);
+        return sample(a.attached ? ATTACH : DETACH, t);
+    }
+
+    static void swing(int id, int index) {
+        SWINGS.put(id, new Swing(Math.floorMod(index, COMBOS.size())));
+    }
+
+    public static float[] swingPose(Swing s, float partial) {
+        return sample(COMBOS.get(s.index), (s.age + partial) / Combat.SWING_TICKS);
+    }
+
+    public static float swingWeight(Swing s, float partial) {
+        float p = s.age + partial;
+        return Math.min(smooth(p / 2F), smooth((Combat.SWING_TICKS - p) / 3F));
+    }
+
+    /** Catmull-Rom: o movimento passa pelos quadros sem parar em cada um. */
+    private static float[] sample(List<Key> keys, float t) {
+        t = Math.max(0F, Math.min(1F, t));
+        int i = 0;
+        while (i < keys.size() - 2 && t > keys.get(i + 1).t()) i++;
+        Key from = keys.get(i), to = keys.get(i + 1);
+        float[] p0 = keys.get(Math.max(0, i - 1)).pose(), p3 = keys.get(Math.min(keys.size() - 1, i + 2)).pose();
+        float u = (t - from.t()) / (to.t() - from.t());
         float[] out = new float[to.pose().length];
-        for (int i = 0; i < out.length; i++) out[i] = from.pose()[i] + (to.pose()[i] - from.pose()[i]) * k;
+        for (int n = 0; n < out.length; n++) {
+            float a = from.pose()[n], b = to.pose()[n];
+            out[n] = 0.5F * (2 * a + (b - p0[n]) * u + (2 * p0[n] - 5 * a + 4 * b - p3[n]) * u * u
+                    + (3 * a - p0[n] - 3 * b + p3[n]) * u * u * u);
+        }
         return out;
     }
 

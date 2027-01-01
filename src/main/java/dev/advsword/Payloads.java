@@ -22,4 +22,20 @@ public final class Payloads {
                 b -> new State(b.readInt(), b.readBoolean(), b.readFloat()));
         @Override public Type<State> type() { return TYPE; }
     }
+
+    /** Cliente -> servidor: pediu um golpe de espada. */
+    public record Swing() implements CustomPacketPayload {
+        public static final Type<Swing> TYPE = new Type<>(AdvSword.id("swing"));
+        public static final StreamCodec<FriendlyByteBuf, Swing> CODEC = StreamCodec.of((b, v) -> {}, b -> new Swing());
+        @Override public Type<Swing> type() { return TYPE; }
+    }
+
+    /** Servidor -> clientes: qual golpe do combo animar. */
+    public record Combo(int entityId, int index) implements CustomPacketPayload {
+        public static final Type<Combo> TYPE = new Type<>(AdvSword.id("combo"));
+        public static final StreamCodec<FriendlyByteBuf, Combo> CODEC = StreamCodec.of(
+                (b, v) -> { b.writeInt(v.entityId); b.writeByte(v.index); },
+                b -> new Combo(b.readInt(), b.readByte()));
+        @Override public Type<Combo> type() { return TYPE; }
+    }
 }

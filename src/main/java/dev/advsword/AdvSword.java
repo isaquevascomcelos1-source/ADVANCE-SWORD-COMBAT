@@ -41,6 +41,7 @@ public class AdvSword implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Combat.init();
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Input.TYPE, Payloads.Input.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.State.TYPE, Payloads.State.CODEC);
 

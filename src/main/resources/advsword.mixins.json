@@ -1,0 +1,11 @@
+{
+ "required": true,
+ "package": "dev.advsword.mixin",
+ "compatibilityLevel": "JAVA_25",
+ "mixins": [
+  "LivingEntityAccessor"
+ ],
+ "injectors": {
+  "defaultRequire": 1
+ }
+}

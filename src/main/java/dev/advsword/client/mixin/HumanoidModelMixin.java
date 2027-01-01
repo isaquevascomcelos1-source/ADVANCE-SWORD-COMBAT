@@ -26,13 +26,30 @@ public abstract class HumanoidModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void advsword$pose(HumanoidRenderState state, CallbackInfo ci) {
         if (!(state instanceof AvatarRenderState avatar)) return;
-        Animations.Anim anim = Animations.PLAYERS.get(avatar.id);
-        if (anim == null) return;
-
         float partial = net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        Animations.Swing swing = Animations.SWINGS.get(avatar.id);
+        Animations.Anim anim = Animations.PLAYERS.get(avatar.id);
+        if (anim == null) {
+            if (swing != null) advsword$apply(Animations.swingPose(swing, partial), Animations.swingWeight(swing, partial));
+            return;
+        }
+
         float w = Animations.weight(anim, partial);
         float[] p = Animations.pose(anim, partial);
 
+        advsword$apply(p, w);
+        // Balanco sutil das pernas durante o deslizamento.
+        if (anim.attached) {
+            float sway = Mth.sin(state.ageInTicks * 0.6F) * 0.06F * w;
+            rightLeg.xRot += sway;
+            leftLeg.xRot -= sway;
+            rightArm.xRot += Mth.sin(state.ageInTicks * 2.6F) * 0.035F * w;
+            body.zRot = Mth.sin(state.ageInTicks * 1.9F) * 0.02F * w;
+        }
+        head.xRot += p[12] * w;
+    }
+
+    private void advsword$apply(float[] p, float w) {
         advsword$blend(rightArm, p[0], p[1], p[2], w);
         advsword$blend(leftArm, p[3], p[4], p[5], w);
         body.xRot = Mth.lerp(w, body.xRot, p[6]);
@@ -44,13 +61,6 @@ public abstract class HumanoidModelMixin {
         leftArm.z = -Mth.sin(body.yRot) * 5F;
         advsword$blend(rightLeg, p[8], rightLeg.yRot, p[9], w);
         advsword$blend(leftLeg, p[10], leftLeg.yRot, p[11], w);
-        // Balanco sutil das pernas durante o deslizamento.
-        if (anim.attached) {
-            float sway = Mth.sin(state.ageInTicks * 0.6F) * 0.06F * w;
-            rightLeg.xRot += sway;
-            leftLeg.xRot -= sway;
-        }
-        head.xRot += p[12] * w;
     }
 
     private static void advsword$blend(ModelPart part, float x, float y, float z, float w) {
