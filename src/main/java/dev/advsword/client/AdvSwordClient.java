@@ -13,6 +13,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -35,6 +37,16 @@ public class AdvSwordClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
+    /** Mostra, enquanto V esta segurado, o que falta para cravar a espada. */
+    private static String status(LocalPlayer p) {
+        if (!p.getMainHandItem().is(ItemTags.SWORDS) && !p.getMainHandItem().is(Walls.WALL_SWORDS)) return "V: segure uma espada";
+        if (p.onGround()) return "V: fique no ar";
+        if (p.getAbilities().flying) return "V: desligue o voo";
+        if (Walls.find(p) == null) return "V: chegue mais perto da parede";
+        if (p.getDeltaMovement().y >= 0) return "V: espere começar a cair";
+        return "V: tudo certo, aguardando o servidor";
+    }
+
     private void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) {
@@ -47,9 +59,12 @@ public class AdvSwordClient implements ClientModInitializer {
 
         boolean down = wallKey.isDown();
         if (!down) needsRelease = false;
-        boolean held = down && !needsRelease;
-        boolean jumping = mc.options.keyJump.isDown();
         Animations.Anim anim = Animations.PLAYERS.get(p.getId());
+        boolean onWall = anim != null && anim.attached;
+        // So começa durante a queda; depois de cravada continua enquanto a tecla estiver segurada.
+        boolean held = down && !needsRelease && (onWall || p.getDeltaMovement().y < 0);
+        boolean jumping = mc.options.keyJump.isDown();
+        if (down && !onWall) p.sendOverlayMessage(Component.literal(status(p)));
         boolean attached = anim != null && anim.attached && held && Walls.canHold(p);
         boolean jumped = false;
 
