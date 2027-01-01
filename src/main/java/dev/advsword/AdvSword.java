@@ -65,8 +65,8 @@ public class AdvSword implements ModInitializer {
         Session s = sessions.get(p.getUUID());
 
         if (s == null) {
-            // Posicao anterior vs atual: a velocidade de jogadores no servidor nao e confiavel.
-            if (!wants || !Walls.canHold(p) || p.getY() >= p.yo) return;
+            // fallDistance e acumulada pelo servidor a cada movimento; yo ja foi igualado a Y neste ponto do tick.
+            if (!wants || !Walls.canHold(p) || p.fallDistance <= 0) return;
             Direction dir = Walls.find(p);
             if (dir == null) return;
             s = new Session(dir);
