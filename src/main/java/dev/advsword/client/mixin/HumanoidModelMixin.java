@@ -29,8 +29,9 @@ public abstract class HumanoidModelMixin {
         Animations.Anim anim = Animations.PLAYERS.get(avatar.id);
         if (anim == null) return;
 
-        float w = Animations.weight(anim, state.partialTick);
-        float[] p = Animations.pose(anim, state.partialTick);
+        float partial = net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float w = Animations.weight(anim, partial);
+        float[] p = Animations.pose(anim, partial);
 
         advsword$blend(rightArm, p[0], p[1], p[2], w);
         advsword$blend(leftArm, p[3], p[4], p[5], w);

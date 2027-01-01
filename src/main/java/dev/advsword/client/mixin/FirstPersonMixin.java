@@ -34,8 +34,8 @@ public abstract class FirstPersonMixin {
 
         pose.translate(Mth.sin(side * Mth.DEG_TO_RAD) * 0.3F * w, windUp * 0.35F * w, (windUp * 0.25F - 0.2F) * w);
         pose.translate(0.56F, -0.52F, -0.72F);
-        pose.mulPose(Axis.YP.rotationDegrees(-side * w));
-        pose.mulPose(Axis.XP.rotationDegrees((-75F + windUp * 110F) * w));
+        pose.mulPose(new org.joml.Matrix4f().rotation(Axis.YP.rotationDegrees(-side * w)));
+        pose.mulPose(new org.joml.Matrix4f().rotation(Axis.XP.rotationDegrees((-75F + windUp * 110F) * w)));
         pose.translate(-0.56F, 0.52F, 0.72F);
     }
 
